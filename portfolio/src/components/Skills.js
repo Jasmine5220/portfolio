@@ -23,12 +23,12 @@ const BUILD_CATEGORIES = [
 ];
 
 const TOOL_CATEGORIES = [
-  { key: 'frontend', label: 'frontend', items: ['ReactJS', 'React Native', 'TypeScript', 'JavaScript', 'HTML / CSS'] },
-  { key: 'backend', label: 'backend', items: ['Node.js', 'GraphQL', 'gRPC', 'REST APIs', 'Microservices', 'Django', 'ExpressJS'] },
-  { key: 'data', label: 'data', items: ['PostgreSQL', 'MongoDB', 'Redis', 'DynamoDB'] },
-  { key: 'cloud', label: 'cloud & devops', items: ['AWS', 'Azure', 'AWS Lambda', 'Docker', 'CI/CD'] },
-  { key: 'ai-tools', label: 'ai & dev tools', items: ['Claude', 'Cursor', 'Codex', 'Antigravity', 'OpenAI API', 'Copilot', 'Git'] },
-  { key: 'monitoring', label: 'monitoring', items: ['Datadog', 'Grafana', 'PagerDuty'] },
+  { key: 'languages', label: 'languages', items: ['Java', 'Golang', 'Python', 'TypeScript', 'JavaScript', 'SQL'] },
+  { key: 'frontend', label: 'frontend', items: ['React', 'Next.js', 'React Native', 'Redux', 'HTML / CSS'] },
+  { key: 'backend', label: 'backend & apis', items: ['Spring Boot', 'Node.js', 'ExpressJS', 'Django', 'REST', 'GraphQL', 'gRPC', 'Microservices', 'JVM'] },
+  { key: 'data', label: 'data & messaging', items: ['PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Kafka'] },
+  { key: 'cloud', label: 'cloud, devops & monitoring', items: ['Azure', 'AWS Lambda', 'Docker', 'Kubernetes', 'CI/CD', 'Datadog', 'Grafana'] },
+  { key: 'ai-tools', label: 'ai, testing & dev tools', items: ['RAG pipelines', 'OpenAI API', 'Claude', 'Cursor', 'Copilot', 'Jest', 'Mocha', 'Git', 'Jira'] },
 ];
 
 export function BuildingThings({ isDark }) {

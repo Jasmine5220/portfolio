@@ -45,3 +45,12 @@ body.custom-cursor-active * {
     margin: -12px 0 0 -12px;
     opacity: 1;
 }
+
+/* Dark mode: light cursor so it stays visible on the dark background. */
+.cursor-dot.is-dark {
+    background: #f3ecff;
+}
+
+.cursor-ring.is-dark {
+    border-color: #f3ecff;
+}

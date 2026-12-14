@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import './CustomCursor.css';
 
-function CustomCursor() {
+function CustomCursor({ isDark }) {
     const dotRef = useRef(null);
     const ringRef = useRef(null);
 
@@ -67,8 +67,8 @@ function CustomCursor() {
 
     return (
         <>
-            <div className="cursor-dot" ref={dotRef} />
-            <div className="cursor-ring" ref={ringRef} />
+            <div className={`cursor-dot ${isDark ? 'is-dark' : ''}`} ref={dotRef} />
+            <div className={`cursor-ring ${isDark ? 'is-dark' : ''}`} ref={ringRef} />
         </>
     );
 }

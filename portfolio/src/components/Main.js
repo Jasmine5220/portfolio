@@ -169,7 +169,7 @@ const Main = ({ isDark }) => {
 
                     <a
                         className="hero-explore"
-                        href="https://drive.google.com/file/d/16ONVl7FtVcWSaU7KN_LznnuOVdAN7HFw/view?usp=drive_link"
+                        href="https://drive.google.com/file/d/1VFf2eLI2LA0GlZz2CZmvObf6N3hlzFLR/view?usp=sharing"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

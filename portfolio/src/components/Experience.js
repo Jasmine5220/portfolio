@@ -6,6 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faArrowUpRightFromSquare,
     faBriefcase,
+    faChevronLeft,
+    faChevronRight,
 } from '@fortawesome/free-solid-svg-icons';
 
 const PARTICLES = Array.from({ length: 14 }, (_, i) => i);
@@ -19,21 +21,21 @@ const SPARKLES = [
 
 const experienceData = [
     {
-        role: 'SDE Intern',
-        company: 'Mindtickle',
-        logoImg: '/mindtickle_icon.png',
-        location: 'Pune, India',
-        meta: 'Team RevLMS',
-        duration: 'Jan 2026 - Present',
-        current: true,
-    },
-    {
         role: 'SWE Intern',
         company: 'Microsoft',
         logoImg: '/microsoft_icon.png',
         location: 'Hyderabad, India',
         meta: 'Team Azure BCDR-Resiliency',
         duration: 'May 2025 - July 2025',
+    },
+    {
+        role: 'SDE Intern',
+        company: 'Mindtickle',
+        logoImg: '/mindtickle_icon.png',
+        location: 'Pune, India',
+        meta: 'Team RevLMS & Mobile',
+        duration: 'Jan 2026 - Present',
+        current: true,
     },
 ];
 
@@ -75,6 +77,101 @@ const BLOG_POSTS = [
     },
 ];
 
+// Zig-zag flight route: straight legs between the vertices, with each
+// corner softened into a small curve so the plane can bank smoothly
+// instead of snapping direction.
+const ROUTE_POINTS = [
+    [0, 30], [58, 7], [128, 53], [200, 7], [272, 53], [342, 7], [400, 30],
+];
+const ROUTE_RADIUS = 16;
+
+const buildRoute = (pts, r) => {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+        const [px, py] = pts[i - 1];
+        const [cx, cy] = pts[i];
+        const [nx, ny] = pts[i + 1];
+        const l1 = Math.hypot(cx - px, cy - py);
+        const l2 = Math.hypot(nx - cx, ny - cy);
+        const ax = cx + ((px - cx) / l1) * r;
+        const ay = cy + ((py - cy) / l1) * r;
+        const bx = cx + ((nx - cx) / l2) * r;
+        const by = cy + ((ny - cy) / l2) * r;
+        d += ` L${ax.toFixed(2)} ${ay.toFixed(2)} Q${cx} ${cy} ${bx.toFixed(2)} ${by.toFixed(2)}`;
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    return `${d} L${lx} ${ly}`;
+};
+
+const ROUTE_PATH = buildRoute(ROUTE_POINTS, ROUTE_RADIUS);
+const FLIGHT_SECONDS = 1.4;
+const INTRO_MS = 1000; // ripples around Microsoft's circle before the plane takes off
+
+// 1 Microsoft's ripples play, 3 plane in flight, 4 plane landed ->
+// Mindtickle becomes fully visible (until then it sits faded in the
+// background). Microsoft's circle and card stay put on the left throughout.
+const nodeState = (i, stage) => {
+    if (i === 0) return 'placed';
+    return stage >= 4 ? 'placed' : 'dim';
+};
+const introOn = (i, stage) => (i === 0 && stage === 1) || (i === 1 && stage === 4);
+
+// A paper plane that zig-zags once from one role to the next, drawing a
+// glowing trail behind it. It is mounted only when the flight should start,
+// so its animations begin fresh every time.
+const ZigZagFlight = () => {
+    const motionRef = useRef(null);
+
+    useEffect(() => {
+        const m = motionRef.current;
+        if (m && typeof m.beginElement === 'function') m.beginElement();
+    }, []);
+
+    return (
+        <div className="timeline-rail__flight" aria-hidden="true">
+            <svg
+                viewBox="-6 -4 412 68"
+                className="timeline-rail__flight-svg"
+                overflow="visible"
+                style={{ '--flight': `${FLIGHT_SECONDS}s` }}
+            >
+                <defs>
+                    <linearGradient id="routeTrailGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0">
+                        <stop offset="0" className="route-stop route-stop--a" />
+                        <stop offset="1" className="route-stop route-stop--b" />
+                    </linearGradient>
+                </defs>
+
+                <path id="flightRoute" d={ROUTE_PATH} className="route-base" />
+                <path d={ROUTE_PATH} className="route-trail" pathLength="1" stroke="url(#routeTrailGrad)" />
+
+                <g className="route-plane">
+                    <g>
+                        <animateMotion
+                            ref={motionRef}
+                            begin="indefinite"
+                            dur={`${FLIGHT_SECONDS}s`}
+                            repeatCount="1"
+                            fill="freeze"
+                            rotate="auto"
+                            calcMode="spline"
+                            keyPoints="0;1"
+                            keyTimes="0;1"
+                            keySplines="0.45 0 0.55 1"
+                        >
+                            <mpath href="#flightRoute" />
+                        </animateMotion>
+                        <g transform="translate(-12 -12) scale(1.05)" className="route-plane__body">
+                            <path d="M23 12 2 3.5 7.5 12Z" />
+                            <path d="M23 12H7.5L11 21Z" className="route-plane__fold" />
+                        </g>
+                    </g>
+                </g>
+            </svg>
+        </div>
+    );
+};
+
 const TimelineCard = ({ item }) => (
     <div className="timeline-card">
         <div className="timeline-card__head">
@@ -107,6 +204,57 @@ const Experience = ({ isDark }) => {
     const [slide, setSlide] = useState(0);
     const wheelLockRef = useRef(false);
     const touchStartRef = useRef(null);
+    const [stage, setStage] = useState(0);
+    const timersRef = useRef([]);
+    const playedRef = useRef(false);
+
+    // Play the intro sequence each time the section scrolls into view.
+    useEffect(() => {
+        const el = sectionRef.current;
+        if (!el) return undefined;
+
+        if (typeof IntersectionObserver === 'undefined') {
+            setStage(4);
+            return undefined;
+        }
+
+        const clear = () => {
+            timersRef.current.forEach(clearTimeout);
+            timersRef.current = [];
+        };
+        const at = (ms, st) => timersRef.current.push(setTimeout(() => setStage(st), ms));
+
+        const play = () => {
+            clear();
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduced) {
+                setStage(4);
+                return;
+            }
+            setStage(1);
+            at(INTRO_MS, 3);
+            at(INTRO_MS + FLIGHT_SECONDS * 1000, 4);
+        };
+
+        const io = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                if (!playedRef.current) {
+                    playedRef.current = true;
+                    play();
+                }
+            } else {
+                playedRef.current = false;
+                clear();
+                setStage(0);
+            }
+        }, { threshold: 0.4 });
+
+        io.observe(el);
+        return () => {
+            io.disconnect();
+            clear();
+        };
+    }, []);
 
     useEffect(() => {
         AOS.init({
@@ -173,6 +321,22 @@ const Experience = ({ isDark }) => {
                     </span>
                 ))}
             </div>
+            <button
+                type="button"
+                className="experience-arrow experience-arrow--prev"
+                onClick={() => step(-1)}
+                aria-label="Previous slide"
+            >
+                <FontAwesomeIcon icon={faChevronLeft} />
+            </button>
+            <button
+                type="button"
+                className="experience-arrow experience-arrow--next"
+                onClick={() => step(1)}
+                aria-label="Next slide"
+            >
+                <FontAwesomeIcon icon={faChevronRight} />
+            </button>
             <div className="section-heading" data-aos="fade-up">
                 <h2 className="section-title">{SLIDES[slide].label}</h2>
                 <div className="section-rule" />
@@ -188,19 +352,26 @@ const Experience = ({ isDark }) => {
                     className="experience-slides__track"
                     style={{ transform: `translateX(-${slide * 100}%)` }}
                 >
-                    <div className="experience-slide">
+                    <div className={`experience-slide ${slide === 0 ? 'is-active' : ''}`}>
                         <div className="timeline-slider">
                             <div className="timeline-rail">
-                                <div className="timeline-rail__line" />
+                                {stage >= 3 && <ZigZagFlight />}
                                 {experienceData.map((item, i) => (
                                     <div
                                         key={item.company}
-                                        className="timeline-rail__node"
+                                        className={`timeline-rail__node is-${nodeState(i, stage)} ${i === 0 ? 'is-first' : 'is-second'}`}
                                         style={{ '--row': i + 1 }}
                                     >
                                         <span className="timeline-rail__dot">
                                             <FontAwesomeIcon icon={faBriefcase} />
                                             {item.current && <span className="timeline-rail__pulse" />}
+                                            {introOn(i, stage) && (
+                                                <>
+                                                    <span className="timeline-rail__orbit" />
+                                                    <span className="timeline-rail__ripple" />
+                                                    <span className="timeline-rail__ripple timeline-rail__ripple--late" />
+                                                </>
+                                            )}
                                         </span>
                                         <span className="timeline-rail__label">{item.company}</span>
                                     </div>
@@ -209,7 +380,7 @@ const Experience = ({ isDark }) => {
                             <div className="timeline-track">
                                 {experienceData.map((item, i) => (
                                     <div
-                                        className="timeline-slide-item"
+                                        className={`timeline-slide-item is-${nodeState(i, stage)} ${i === 0 ? 'is-first' : 'is-second'}`}
                                         key={item.company}
                                         style={{ '--row': i + 1 }}
                                     >
@@ -220,7 +391,7 @@ const Experience = ({ isDark }) => {
                         </div>
                     </div>
 
-                    <div className="experience-slide">
+                    <div className={`experience-slide ${slide === 1 ? 'is-active' : ''}`}>
                         <div className="posts-panel">
                             <p className="posts-panel__subtitle">thoughts, learnings and random notes from this journey.</p>
                             <div className="posts-panel__grid">

@@ -171,6 +171,194 @@
     background: linear-gradient(90deg, rgba(83, 12, 134, 0.15), rgba(83, 12, 134, 0.5), rgba(83, 12, 134, 0.15));
 }
 
+/* Intro sequence (driven by `stage` in Experience.js): ripples play around
+   Microsoft's circle, a paper plane zig-zags across and lands, and
+   Mindtickle's circle and card go from faded to fully visible. */
+.timeline-rail__node,
+.timeline-slide-item {
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.4s ease, filter 0.4s ease;
+    will-change: transform, opacity;
+}
+
+/* Mindtickle waits in the background, faded, until the plane lands. */
+.timeline-rail__node.is-dim,
+.timeline-slide-item.is-dim {
+    opacity: 0.35;
+    filter: grayscale(0.7);
+    transform: scale(0.96);
+    pointer-events: none;
+}
+
+.timeline-rail__node.is-placed,
+.timeline-slide-item.is-placed {
+    opacity: 1;
+    filter: none;
+    transform: none;
+}
+
+.timeline-rail__node.is-second.is-placed,
+.timeline-slide-item.is-second.is-placed {
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease, filter 0.3s ease;
+}
+
+/* Circle animation around a role's badge when it appears. */
+@keyframes railRipple {
+    0%   { transform: scale(1); opacity: 0.65; }
+    100% { transform: scale(2.7); opacity: 0; }
+}
+
+@keyframes railOrbit {
+    0%   { opacity: 0; transform: rotate(0deg) scale(0.7); }
+    20%  { opacity: 0.9; transform: rotate(80deg) scale(1); }
+    80%  { opacity: 0.9; }
+    100% { opacity: 0; transform: rotate(360deg) scale(1.15); }
+}
+
+.timeline-rail__ripple {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--purple);
+    pointer-events: none;
+    animation: railRipple 0.55s ease-out 2 both;
+}
+
+.timeline-rail__ripple--late {
+    animation-delay: 0.18s;
+}
+
+.timeline-rail__orbit {
+    position: absolute;
+    inset: -9px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--purple);
+    pointer-events: none;
+    animation: railOrbit 1.1s ease-in-out 1 both;
+}
+
+.experience-section[data-theme='dark'] .timeline-rail__ripple,
+.experience-section[data-theme='dark'] .timeline-rail__orbit {
+    border-color: #b48bff;
+}
+
+/* Zig-zag flight: a dotted route, a paper plane that banks along it once,
+   and a gradient trail drawn behind the plane (kept after it lands). */
+@keyframes routeTrailDraw {
+    from { stroke-dashoffset: 1; }
+    to   { stroke-dashoffset: 0; }
+}
+
+@keyframes routeBaseIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes routePlaneFade {
+    0%   { opacity: 0; }
+    6%   { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.timeline-rail__line {
+    display: none;
+}
+
+.timeline-rail__flight {
+    --route-a: #530c86;
+    --route-b: #c58bff;
+    --route-ink: #530c86;
+    position: absolute;
+    top: 19px;
+    left: calc(25% - 1rem);
+    right: calc(25% - 1rem);
+    height: 0;
+    pointer-events: none;
+}
+
+.timeline-rail__flight-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    transform: translateY(-44%);
+}
+
+.route-stop--a { stop-color: var(--route-a); }
+.route-stop--b { stop-color: var(--route-b); }
+
+.route-base {
+    fill: none;
+    stroke: var(--route-ink);
+    stroke-opacity: 0.32;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 0.5 6;
+    vector-effect: non-scaling-stroke;
+    animation: routeBaseIn 0.25s ease both;
+}
+
+.route-trail {
+    fill: none;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    filter: drop-shadow(0 0 3px rgba(150, 70, 230, 0.55));
+    animation: routeTrailDraw var(--flight, 1.4s) cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+
+.route-plane {
+    opacity: 0;
+    animation: routePlaneFade var(--flight, 1.4s) linear forwards;
+}
+
+.route-plane__body {
+    fill: var(--route-b);
+    fill-opacity: 0.55;
+    stroke: var(--route-a);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 3px 4px rgba(83, 12, 134, 0.35));
+}
+
+.route-plane__fold {
+    fill: var(--route-a);
+    fill-opacity: 0.55;
+}
+
+.experience-section[data-theme='dark'] .timeline-rail__flight {
+    --route-a: #a885ff;
+    --route-b: #f0d9ff;
+    --route-ink: #b48bff;
+}
+
+.experience-section[data-theme='dark'] .route-trail {
+    filter: drop-shadow(0 0 4px rgba(180, 133, 255, 0.8));
+}
+
+@media (max-width: 760px) {
+    .timeline-rail__flight {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timeline-rail__node,
+    .timeline-slide-item {
+        transition: none;
+    }
+
+    .route-trail,
+    .route-plane,
+    .timeline-rail__ripple,
+    .timeline-rail__orbit {
+        display: none;
+    }
+}
+
 .timeline-rail__node {
     position: relative;
     z-index: 1;
@@ -682,3 +870,139 @@
     color: #a89fc0;
 }
 
+
+/* Slide arrows at the left and right ends of the section */
+.experience-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgba(83, 12, 134, 0.3);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--purple);
+    font-size: 1rem;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(83, 12, 134, 0.18);
+    transform: translateY(-50%);
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.experience-arrow--prev { left: 1.25rem; }
+.experience-arrow--next { right: 1.25rem; }
+
+.experience-arrow:hover {
+    background: var(--purple);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(83, 12, 134, 0.3);
+}
+
+.experience-arrow--prev:hover { transform: translateY(-50%) translateX(-3px); }
+.experience-arrow--next:hover { transform: translateY(-50%) translateX(3px); }
+
+.experience-arrow:active { transform: translateY(-50%) scale(0.94); }
+
+.experience-arrow:focus-visible {
+    outline: 2px solid var(--purple);
+    outline-offset: 3px;
+}
+
+.experience-section[data-theme='dark'] .experience-arrow {
+    background: rgba(32, 28, 46, 0.9);
+    border-color: rgba(180, 133, 255, 0.35);
+    color: #b48bff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.experience-section[data-theme='dark'] .experience-arrow:hover {
+    background: #b48bff;
+    color: #14121f;
+}
+
+@media (max-width: 760px) {
+    .experience-arrow {
+        width: 36px;
+        height: 36px;
+        font-size: 0.85rem;
+    }
+
+    .experience-arrow--prev { left: 0.35rem; }
+    .experience-arrow--next { right: 0.35rem; }
+}
+
+/* The fixed social rail sits at the left edge, so the previous arrow is
+   placed just to the right of it (the rail is hidden at <=640px, where the
+   arrow can return to the edge). */
+.experience-arrow--prev { left: 4.6rem; }
+
+@media (max-width: 900px) {
+    .experience-arrow--prev { left: 3.4rem; }
+}
+
+@media (max-width: 640px) {
+    .experience-arrow--prev { left: 0.35rem; }
+}
+
+/* Mirror the previous arrow's inset on the right so both arrows sit the same
+   distance from their edges. */
+.experience-arrow--next { right: 4.6rem; }
+
+@media (max-width: 900px) {
+    .experience-arrow--next { right: 3.4rem; }
+}
+
+@media (max-width: 640px) {
+    .experience-arrow--next { right: 0.35rem; }
+}
+
+/* No slide arrows on mobile: swipe or use the dots instead. */
+@media (max-width: 760px) {
+    .experience-arrow {
+        display: none;
+    }
+}
+
+/* Mobile: don't leave a screen's worth of empty space under short content.
+   The section sizes to its content, and the slide that isn't showing
+   collapses (after the slide-out finishes) so the track is only as tall as
+   the visible slide instead of the tallest one. */
+@media (max-width: 760px) {
+    /* One screen tall, with everything (heading, timeline/cards, dots)
+       centered vertically. The navbar's height is reserved top and bottom so
+       the content is centered on the screen and clears the navbar. */
+    .experience-section {
+        min-height: 100vh;
+        min-height: 100svh;
+        justify-content: center;
+        padding-top: var(--navbar-height, 74px);
+        padding-bottom: var(--navbar-height, 74px);
+    }
+
+    .experience-section .section-heading {
+        margin-top: 0;
+    }
+
+    .timeline-slider {
+        margin-top: 1.5rem;
+    }
+
+    .experience-slide {
+        transition: max-height 0s, visibility 0s;
+    }
+
+    .experience-slide:not(.is-active) {
+        max-height: 0;
+        overflow: hidden;
+        visibility: hidden;
+        transition: max-height 0s 0.45s, visibility 0s 0.45s;
+    }
+
+    .experience-slide-nav {
+        margin: 1rem 0 0;
+    }
+}

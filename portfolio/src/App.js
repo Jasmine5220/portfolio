@@ -31,7 +31,7 @@ function App() {
     return (
         <div className="App">
             {loading && <Loader isDark={isDark} onFinish={handleLoaderFinish} />}
-            <CustomCursor />
+            <CustomCursor isDark={isDark} />
             <NavBar isDark={isDark} setIsDark={setIsDark} />
             <SocialRail />
             <BackToTop />

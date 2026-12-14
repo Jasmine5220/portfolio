@@ -231,6 +231,51 @@
     background: #fff;
 }
 
+@keyframes previewShimmer {
+    0%   { background-position: -240px 0; }
+    100% { background-position: 240px 0; }
+}
+
+.project-preview-skeleton,
+.project-preview-fallback {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    box-sizing: border-box;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+}
+
+.project-preview-skeleton {
+    background: linear-gradient(90deg, #f1e8f6 0%, #fbf7fd 50%, #f1e8f6 100%);
+    background-size: 240px 100%;
+    animation: previewShimmer 1.2s linear infinite;
+}
+
+.project-preview-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    padding: 0.9rem 1rem;
+    background: linear-gradient(140deg, #530c86, #8a3fc7);
+    color: #fff;
+    text-align: left;
+}
+
+.project-preview-fallback__title {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.project-preview-fallback__hint {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    opacity: 0.8;
+}
+
 @media (max-width: 768px) {
     .project-preview-tooltip {
         display: none;
@@ -321,4 +366,14 @@
 
 .projects-section[data-theme='dark'] .project-link {
     color: #b48bff;
+}
+
+/* The fixed social rail runs down the left edge on wide screens, so give the
+   section extra side padding there so the project numbers clear it (the
+   padding is mirrored on the right to keep the list centered). */
+@media (min-width: 901px) {
+    .projects-section {
+        padding-left: 5.25rem;
+        padding-right: 5.25rem;
+    }
 }

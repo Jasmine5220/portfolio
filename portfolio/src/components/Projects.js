@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './Projects.css';
 
 const projectList = [
@@ -82,6 +82,59 @@ const repoPreviewImg = (githubUrl) => {
     return `https://opengraph.githubassets.com/1/${owner}/${repo}`;
 };
 
+const PREVIEW_MAX_RETRIES = 3;
+
+// GitHub's image service is occasionally flaky (it can error while it is
+// still drawing an image), so the preview loads eagerly in the background,
+// retries a few times with a cache-busting query, and falls back to a plain
+// styled card if it never loads — a broken-image icon is never shown.
+const RepoPreview = ({ githubUrl, title }) => {
+    const baseSrc = repoPreviewImg(githubUrl);
+    const [status, setStatus] = useState('loading'); // loading | ready | failed
+    const [attempt, setAttempt] = useState(0);
+    const [loadedSrc, setLoadedSrc] = useState(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        let timer;
+        const src = attempt === 0 ? baseSrc : `${baseSrc}?retry=${attempt}`;
+        const img = new Image();
+        img.onload = () => {
+            if (cancelled) return;
+            setLoadedSrc(src);
+            setStatus('ready');
+        };
+        img.onerror = () => {
+            if (cancelled) return;
+            if (attempt < PREVIEW_MAX_RETRIES) {
+                timer = setTimeout(() => setAttempt((a) => a + 1), 1200 * (attempt + 1));
+            } else {
+                setStatus('failed');
+            }
+        };
+        img.src = src;
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+            img.onload = null;
+            img.onerror = null;
+        };
+    }, [baseSrc, attempt]);
+
+    if (status === 'ready') {
+        return <img src={loadedSrc} alt="" />;
+    }
+    if (status === 'failed') {
+        return (
+            <div className="project-preview-fallback">
+                <span className="project-preview-fallback__title">{title}</span>
+                <span className="project-preview-fallback__hint">view on github →</span>
+            </div>
+        );
+    }
+    return <div className="project-preview-skeleton" />;
+};
+
 const ProjectRow = ({ project }) => {
     const rowRef = useRef(null);
 
@@ -126,7 +179,7 @@ const ProjectRow = ({ project }) => {
                 <span className="project-link">view project →</span>
             </div>
             <div className="project-preview-tooltip" aria-hidden="true">
-                <img src={repoPreviewImg(project.github)} alt="" loading="lazy" />
+                <RepoPreview githubUrl={project.github} title={project.title} />
             </div>
         </a>
     );
